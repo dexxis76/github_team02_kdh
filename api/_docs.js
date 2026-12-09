@@ -46,7 +46,8 @@ function search(query, k = 3) {
     if (s > 0) scored.push({ s, c });
   }
   scored.sort((a, b) => b.s - a.s);
-  return scored.slice(0, k).map(({ c }) => ({
+  return scored.slice(0, k).map(({ c, s: score }) => ({
+    score, rel: score / q.size, // 점수와 질문 길이로 나눈 관련도
     name: c.name, section: c.section, file: c.file, text: c.body.length > 800 ? c.body.slice(0, 800) + '…' : c.body,
   }));
 }

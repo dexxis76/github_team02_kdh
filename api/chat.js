@@ -9,7 +9,9 @@ const pub = require('./_public');
 const store = require('./_store');
 
 const DEMO_DOC = '홈드랍 데모 규칙';
-const CONTACT = '이지드랍 고객센터 02-6010-1220 (홈드랍 전용 번호는 아닙니다)';
+const CONTACT = '홈드랍 데모 운영팀 (연락처는 확인 필요예요. 데모 서비스라 실제 문의 창구는 아직 없어요)';
+const GROUP_LABEL = { who: '성함·휴대폰 번호', address: '수거 주소(서울 구·경기 시·군 이름 포함)', flight: '항공편 번호·출발 날짜', terminal: '터미널(T1/T2)·출발 시각', checkUs: '미주 노선인지 여부', checkMobile: '모바일 체크인 여부', checkUm: '어린이 혼자 탑승 여부', bags: '캐리어 개수', large: '대형 캐리어 개수', party: '함께 가는 인원', pickup: '희망 수거 시각', confirm: '예약 확인(예/수정)' };
+const MIN_DOC_SCORE = 5; // 검색 점수가 이보다 낮으면 질문과 맞는 자료가 없는 것으로 본다
 
 const emptyState = () => ({ step: 'idle', slots: {}, flightKey: null });
 
@@ -64,11 +66,11 @@ function promptFor(g, s) {
   const [from, to] = R.bookableRange();
   switch (g) {
     case 'who':
-      return { text: s.name ? `${s.name}님, 휴대폰 번호를 알려 주세요. (실제 번호 말고 지어낸 예시로 입력해 주세요)` : '좋아요! 먼저 성함과 휴대폰 번호를 알려 주세요. 데모라서 실제 개인정보 대신 지어낸 예시를 써 주세요.', quick: ['김가상 010-0000-0000'] };
+      return { text: s.name && s.phone ? '' : s.name ? `${s.name}님, 아직 받지 못한 것은 「휴대폰 번호」예요. 번호도 알려 주세요. (예: 010-0000-0000 · 실제 번호 말고 지어낸 예시로 입력해 주세요)` : s.phone ? '아직 받지 못한 것은 「성함」이에요. 성함도 알려 주세요. (예: 김가상)' : '좋아요! 먼저 성함과 휴대폰 번호를 알려 주세요. 데모라서 실제 개인정보 대신 지어낸 예시를 써 주세요.', quick: ['김가상 010-0000-0000'] };
     case 'address':
       return { text: '수거받을 주소를 알려 주세요. 서울은 구 이름, 경기도는 시·군 이름을 꼭 넣어 주세요. (서울 전체와 경기도 31개 시·군이 데모 범위예요)', quick: ['서울 강남구 테헤란로 1', '경기 성남시 분당구 판교역로 1'] };
     case 'flight':
-      return { text: s.flightId ? `출발 날짜를 알려 주세요. 예약은 출발 2일 전까지라 ${korDate(from)}~${korDate(to)} 출발편만 예약할 수 있어요.` : `항공편 번호와 출발 날짜를 알려 주세요. (예: KE123, ${korDate(from)}) 예약은 출발 2일 전까지라 ${korDate(from)}~${korDate(to)} 출발편만 예약할 수 있어요.`, quick: [] };
+      return { text: s.flightId ? `출발 날짜를 알려 주세요. 예약은 출발 2일 전까지라 ${korDate(from)}~${korDate(to)} 출발편만 예약할 수 있어요.` : `항공편 번호와 출발 날짜를 알려 주세요. (예: ${R.EXAMPLE_FLIGHT}, ${korDate(from)}) 예약은 출발 2일 전까지라 ${korDate(from)}~${korDate(to)} 출발편만 예약할 수 있어요.`, quick: [] };
     case 'terminal':
       return { text: `${s.flightNote || '항공편 정보를 확인하지 못했어요.'} 터미널(T1/T2)과 출발 시각을 직접 알려 주세요. (예: T1, 14:25)`, quick: ['T1 14:25', 'T2 14:25'] };
     case 'checkUs':
@@ -101,7 +103,7 @@ function buildSystem(s, group, lang) {
     '너는 「홈드랍 예약·안내 챗봇」의 말 이해 담당이다. 반드시 JSON 객체 하나만 출력한다. 설명·코드블록 금지.',
     `형식: ${SCHEMA_HELP}`,
     'intent: 예약하고 싶다는 말=book, 질문=ask, 확인 질문에 긍정=yes, 부정=no, 그 밖=other.',
-    'updates 에는 사용자가 이번 말에서 알려 준 값만 넣는다(없으면 생략): name(성함), phone(숫자와 -), address(주소), flightId(편명 예 KE123), flightDate(YYYY-MM-DD), terminal(T1 또는 T2), depTime(HH:MM 24시간), checkUs(미주 노선이면 true), checkMobile(모바일 체크인 완료면 true), checkUm(어린이 혼자 탑승이면 true), bags(캐리어 총 개수 정수), large(대형 개수 정수), party(함께 가는 인원 본인 포함 정수), pickupHour(희망 수거 시각 0~23 정수).',
+    'updates 에는 사용자가 이번 말에서 알려 준 값만 넣는다(없으면 생략): name(성함), phone(숫자와 -), address(주소), flightId(편명 예 ' + R.EXAMPLE_FLIGHT + '), flightDate(YYYY-MM-DD), terminal(T1 또는 T2), depTime(HH:MM 24시간), checkUs(미주 노선이면 true), checkMobile(모바일 체크인 완료면 true), checkUm(어린이 혼자 탑승이면 true), bags(캐리어 총 개수 정수), large(대형 개수 정수), party(함께 가는 인원 본인 포함 정수), pickupHour(희망 수거 시각 0~23 정수).',
     `오늘은 ${today()}이다. 연도 없는 날짜는 오늘 이후 가장 가까운 날로 본다. 물어보지 않은 값을 지어내지 않는다.`,
     `지금 서비스가 묻고 있는 항목은 「${group}」이다. 사용자가 「네」「2개」「강남구」처럼 짧게 답하면 이 항목의 값으로 해석한다. (checkUs/checkMobile/checkUm 은 질문 내용이 「미주 노선인가/체크인 마쳤나/어린이 혼자인가」이다.)`,
     'answer: 사용자가 질문했을 때만 한국어 존댓말로 2~4문장. 아래 [참고 자료]와 [실시간 값] 안의 내용만 쓴다. 없으면 「확인 필요」라고 하고 문의처를 안내한다: ' + CONTACT + '.',
@@ -186,7 +188,7 @@ function ruleUnderstand(text, s, group) {
 // 규칙 모드에서 질문에 답하기: 가장 가까운 자료 한 조각을 그대로 보여 준다
 function ruleAnswer(text, docs, extra) {
   if (extra && CONGEST.test(text)) return { answer: extra, sources: ['승객예고 API'] };
-  if (docs.length) {
+  if (docs.length && docs[0].score >= MIN_DOC_SCORE) {
     const d = docs[0];
     const body = d.text.replace(/^#.*\n?/gm, '').trim().slice(0, 450);
     return { answer: `${d.name}의 「${d.section}」 내용이에요.\n${body}`, sources: [d.name] };
@@ -212,7 +214,7 @@ function applyUpdates(s, u, errors) {
   }
   if (typeof u.flightId === 'string') {
     const v = u.flightId.replace(/\s/g, '').toUpperCase();
-    if (/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(v)) s.flightId = v; else errors.push('항공편 번호 형식이 달라요. 예: KE123');
+    if (/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(v)) s.flightId = v; else errors.push(`항공편 번호 형식이 달라요. 예: ${R.EXAMPLE_FLIGHT}`);
   }
   if (typeof u.flightDate === 'string') { if (validDate(u.flightDate)) s.flightDate = u.flightDate; else errors.push('출발 날짜를 알아보지 못했어요. 예: 11월 23일'); }
   if (u.terminal === 'T1' || u.terminal === 'T2') s.terminal = u.terminal;
@@ -326,11 +328,13 @@ module.exports = async function handler(req, res) {
     if (u.intent === 'ask') { const a = ruleAnswer(text, docs, extra); u.answer = a.answer; u.sources = a.sources; }
   }
 
+  if (ai.ok && group0 === 'who' && !u.updates.name && !u.updates.phone) { const r = ruleUnderstand(text, s, group0); for (const k of ['name', 'phone']) if (r.updates[k]) u.updates[k] = r.updates[k]; } // AI 가 이름·번호를 놓치면 규칙으로 한 번 더 읽는다
   if (resetNow && !/^__reset/.test(text)) u.intent = 'book';
   // 반영
   const wasActive = state.step !== 'idle';
   const before = applyUpdates(s, u.updates, errors);
   if (s.flightId !== before.flightId || s.flightDate !== before.flightDate) {
+    if (typeof u.updates.checkUs !== 'boolean') s.checkUs = null; // 항공편이 바뀌었으면 앞 편의 「미주 노선」 판정을 지우고 새 편으로 다시 판단
     if (s.flightSource === '시연 값' || s.flightSource === '실시간') { s.terminal = (u.updates.terminal ? s.terminal : null); s.depTime = (u.updates.depTime ? s.depTime : null); s.airport = null; s.flightSource = null; s.flightKey = null; }
   }
   if (s.flightId && s.flightDate) await resolveFlight(s, errors, notes, sources, meta);
@@ -351,7 +355,6 @@ module.exports = async function handler(req, res) {
       else if (/운항/.test(n)) names.push('여객편 주간 운항 현황 API');
       else { const d = docs.find(x => n.includes(x.name) || x.name.includes(n)); if (d) names.push(d.name); else if (/데모/.test(n)) names.push(DEMO_DOC); }
     }
-    if (!names.length) names.push(...docs.slice(0, 1).map(d => d.name));
     sources.push(...names);
   }
   if (errors.length) replyParts.unshift(errors.join('\n'));
@@ -378,6 +381,8 @@ module.exports = async function handler(req, res) {
       replyParts.push('');
     } else {
       const p = promptFor(group, s);
+      // 같은 질문이 말없이 반복되지 않게: 방금 말을 알아듣지 못했으면 그렇다고 알리고 필요한 항목을 말해 준다
+      if (wasActive && !changed && group === group0 && !errors.length && !u.answer && u.intent !== 'book') replyParts.push(`방금 말씀은 「${GROUP_LABEL[group] || '답'}」으로 알아듣지 못했어요.`);
       if (group === 'bags' || group === 'large' || group === 'party' || group === 'confirm') sources.push(DEMO_DOC);
       replyParts.push(p.text); meta.quick = p.quick;
     }

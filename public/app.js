@@ -57,7 +57,9 @@ function add(role, text, m) {
   d.className = 'm ' + (role === 'user' ? 'me' : 'bot');
   d.innerHTML = `<div class="bubble">${esc(text)}</div>${m ? resCard(m.reservation) + chipsFor(m) : ''}`;
   msgs.appendChild(d);
-  msgs.scrollTop = msgs.scrollHeight;
+  // 예약 확인처럼 긴 답변은 맨 아래가 아니라 맨 위부터 보이게 해서 앞부분이 잘리지 않게 한다
+  if (role !== 'user' && d.offsetHeight > msgs.clientHeight * 0.55) msgs.scrollTop = d.getBoundingClientRect().top - msgs.getBoundingClientRect().top + msgs.scrollTop - 8;
+  else msgs.scrollTop = msgs.scrollHeight;
   return d;
 }
 let quickList = [];

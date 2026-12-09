@@ -97,17 +97,20 @@ function voucherFor(party, tag, flightDate) {
   };
 }
 
+// 챗봇이 예시로 보여 주는 편명(운항 현황에 실제로 있는 인천발 편). 날짜에 따라 없을 수 있으니 안내 문구에서 「예시」라고 밝힌다
+const EXAMPLE_FLIGHT = 'KE703';
+
 const STATUS = ['접수', '배차 완료', '수거 완료', '공항 인도'];
 
 const PROHIBITED = [
-  '직접 휴대: 보조배터리·전자담배는 위탁수하물에 넣을 수 없어요(아시아나항공 기준). 라이터는 문서에 없어 확인 필요이니 항공보안365에서 물품명으로 검색해 주세요.',
+  '직접 휴대: 보조배터리·전자담배는 위탁수하물에 넣을 수 없어요. 라이터 등은 항공사마다 기준이 달라 확인 필요이니 항공보안365에서 물품명으로 검색해 주세요.',
   '귀중품: 현금·귀금속·노트북 등',
   '위험물: 가스·인화성 물질',
-  '운송이 어려운 것: 전동 휠체어, 고가 악기(이지드랍 QA 기준)',
+  '운송이 어려운 것: 전동 휠체어, 고가 악기 등 (홈드랍 데모 규칙)',
 ];
 
 module.exports = {
   MAX_BAGS_PER_BOOKING, MAX_BAGS_PER_VEHICLE, REGIONS, GG_REGIONS, findDistrict, OUT_OF_AREA, price, PRICE_TABLE,
   TERMINAL_HOURS, inServiceHours, checkFlightDate, bookableRange, slotStart, slotLabel, pickupOk, hourLabel,
-  US_AIRPORTS, STATUS, PROHIBITED, BUS_MIN_PARTY, BUS_FARE, BUS_RATE, BUS_RATE_NOTE, MAX_PARTY, BUS_RETURN_DAYS, busEligible, voucherFor,
+  US_AIRPORTS, STATUS, EXAMPLE_FLIGHT, PROHIBITED, BUS_MIN_PARTY, BUS_FARE, BUS_RATE, BUS_RATE_NOTE, MAX_PARTY, BUS_RETURN_DAYS, busEligible, voucherFor,
 };
