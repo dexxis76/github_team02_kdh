@@ -1,6 +1,7 @@
 // 예약 저장소.
 // 내 컴퓨터: data/reservations.json 파일에 저장. Vercel: 서버 메모리(서버가 쉬었다 깨면 처음 값으로 돌아감).
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const R = require('./_rules');
 const { today, addDays } = require('./_util');
@@ -45,9 +46,12 @@ function load() {
 
 function create(r) {
   const all = load();
+  // 서버가 여러 대로 나뉘어 돌면 서로의 번호를 볼 수 없어서 일련번호만으로는 겹칠 수 있다.
+  // 그래서 뒤에 무작위 4글자(헷갈리는 0·O·1·I 제외)를 쓴다: 예) HD-20261207-K7F3 (경우의 수 약 100만)
   const prefix = `HD-${r.pickupDate.replace(/-/g, '')}-`;
-  const n = Math.max(0, ...all.filter(x => x.tag.startsWith(prefix)).map(x => Number(x.tag.slice(prefix.length)) || 0)) + 1;
-  const tag = `${prefix}${String(n).padStart(3, '0')}`;
+  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let tag;
+  do { tag = prefix + Array.from(crypto.randomBytes(4), b => ALPHA[b % ALPHA.length]).join(''); } while (all.some(x => x.tag === tag));
   const rec = { ...r, tag, voucher: R.voucherFor(r.party, tag, r.flightDate), status: '접수', demo: false, createdAt: new Date().toISOString() };
   all.push(rec); save();
   return rec;
